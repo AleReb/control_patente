@@ -219,7 +219,9 @@ def main():
     VENTANA = "Conteo de vehiculos"
     boton = {"caja": (0, 0, 0, 0), "cerrar": False}
     if not a.headless:
-        cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL)
+        cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL)
+        cv2.resizeWindow(VENTANA, 1280, 720)
+        cv2.moveWindow(VENTANA, 0, 0)
 
         def click(ev, x, y, *_):
             x1, y1, x2, y2 = boton["caja"]
