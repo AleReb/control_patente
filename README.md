@@ -43,6 +43,19 @@ scripts/commons_credits.py    genera los créditos de las fotos
 data/cl_plates/               fotos de prueba (Wikimedia Commons) + CREDITS.md
 ```
 
+## Conteo de vehículos que entran y salen
+
+```bash
+.venv/bin/python -m control_patente.conteo --fuente 0            # webcam con ventana
+.venv/bin/python -m control_patente.conteo --fuente rtsp://... --headless --patentes
+```
+
+- Detecta autos, motos, buses y camiones con YOLOv5 en la NPU (~43 ms/cuadro) y los sigue entre cuadros.
+- Cuenta cada vehículo una vez al cruzar la línea; la flecha verde indica el sentido que cuenta como ENTRA.
+- **En la ventana:** arrastra con el mouse para dibujar la línea (cualquier ángulo); el botón **INVERTIR** (o tecla `i`) cambia el sentido de entrada. Se guarda en `config_linea.json` y se reutiliza en modo `--headless`.
+- Con `--patentes`, intenta leer la patente de cada vehículo en segundo plano sin frenar el conteo.
+- Resultados en la tabla `conteos` de la base SQLite (`--db`).
+
 ## Próximos pasos
 
 1. Script de video: detección de movimiento → seguimiento → votación entre cuadros → línea virtual (entra/sale) → SQLite.

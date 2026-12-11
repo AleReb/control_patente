@@ -9,6 +9,9 @@ en segundo plano (CPU) sin frenar el conteo.
 Ejemplos:
   python -m control_patente.conteo --fuente 0                        # webcam con ventana
   python -m control_patente.conteo --fuente 0 --linea h:0.6:abajo    # línea horizontal
+
+En la ventana: arrastra con el mouse para dibujar la línea; botón INVERTIR (o tecla i) cambia
+qué sentido es ENTRA. La línea se guarda en --config y se usa también en modo --headless.
   python -m control_patente.conteo --fuente rtsp://... --headless --patentes
 """
 import argparse
@@ -26,7 +29,8 @@ import numpy as np
 
 from .chile import corregir, formatear
 from .vehiculos import CLASES_VEHICULO, DetectorVehiculos
-from .video import Camara, Linea
+from .linea import LineaConteo
+from .video import Camara
 
 log = logging.getLogger("conteo")
 
@@ -186,8 +190,10 @@ def main():
     ap.add_argument("--ancho", type=int, default=1280)
     ap.add_argument("--alto", type=int, default=720)
     ap.add_argument("--headless", action="store_true", help="sin ventana (producción)")
-    ap.add_argument("--linea", default="v:0.5:derecha",
-                    help="orientación:posición:sentido_de_ENTRADA, ej. v:0.5:derecha o h:0.6:abajo")
+    ap.add_argument("--linea", default=None,
+                    help="línea inicial: v:0.5:derecha, h:0.6:abajo o x1,y1,x2,y2[:+|-] (fracciones). "
+                         "Si se indica, reemplaza la guardada en --config")
+    ap.add_argument("--config", default="config_linea.json", help="archivo donde se guarda la línea")
     ap.add_argument("--conf", type=float, default=0.35, help="confianza mínima del detector de vehículos")
     ap.add_argument("--min-cuadros", type=int, default=3, help="cuadros mínimos de seguimiento para contar")
     ap.add_argument("--patentes", action="store_true", help="intentar leer la patente de cada vehículo contado")
@@ -204,8 +210,7 @@ def main():
     fuente = int(a.fuente) if a.fuente.isdigit() else a.fuente
     cam = Camara(fuente, a.ancho, a.alto)
     det = DetectorVehiculos(a.modelo, conf=a.conf)
-    o, pos, sentido = a.linea.split(":")
-    linea = Linea(o, float(pos), sentido)
+    linea = LineaConteo.desde_texto(a.linea) if a.linea else LineaConteo.cargar(a.config, "v:0.5:derecha")
     reg = RegistroConteo(a.db)
     lector = None
     if a.patentes:
@@ -214,20 +219,42 @@ def main():
     seg = Seguidor()
     entran, salen = reg.totales_hoy()
     sesion = {"ENTRA": 0, "SALE": 0}
-    log.info("Iniciado. Fuente=%s línea=%s db=%s (hoy: %d entran, %d salen)", a.fuente, a.linea, a.db, entran, salen)
+    log.info("Iniciado. Fuente=%s línea=%s->%s sentido=%+d db=%s (hoy: %d entran, %d salen)", a.fuente,
+             linea.p1, linea.p2, linea.sentido, a.db, entran, salen)
 
     VENTANA = "Conteo de vehiculos"
-    boton = {"caja": (0, 0, 0, 0), "cerrar": False}
+    ui = {"botones": {}, "cerrar": False, "arrastre": None, "cambio": False, "tam": (1, 1)}
     if not a.headless:
         cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL)
         cv2.resizeWindow(VENTANA, 1280, 720)
         cv2.moveWindow(VENTANA, 0, 0)
 
-        def click(ev, x, y, *_):
-            x1, y1, x2, y2 = boton["caja"]
-            if ev == cv2.EVENT_LBUTTONDOWN and x1 <= x <= x2 and y1 <= y <= y2:
-                boton["cerrar"] = True
-        cv2.setMouseCallback(VENTANA, click)
+        def en_boton(x, y):
+            for nombre, (x1, y1, x2, y2) in ui["botones"].items():
+                if x1 <= x <= x2 and y1 <= y <= y2:
+                    return nombre
+            return None
+
+        def mouse(ev, x, y, *_):
+            w, h = ui["tam"]
+            if ev == cv2.EVENT_LBUTTONDOWN:
+                b = en_boton(x, y)
+                if b == "CERRAR":
+                    ui["cerrar"] = True
+                elif b == "INVERTIR":
+                    linea.invertir()
+                    ui["cambio"] = True
+                else:
+                    ui["arrastre"] = [(x, y), (x, y)]
+            elif ev == cv2.EVENT_MOUSEMOVE and ui["arrastre"]:
+                ui["arrastre"][1] = (x, y)
+            elif ev == cv2.EVENT_LBUTTONUP and ui["arrastre"]:
+                (x1, y1), (x2, y2) = ui["arrastre"]
+                ui["arrastre"] = None
+                if np.hypot(x2 - x1, y2 - y1) > 30:  # ignorar clics sueltos
+                    linea.p1, linea.p2 = (x1 / w, y1 / h), (x2 / w, y2 / h)
+                    ui["cambio"] = True
+        cv2.setMouseCallback(VENTANA, mouse)
     grabador = None
 
     def terminar(v):
@@ -245,7 +272,16 @@ def main():
                 continue
             ultimo_n = n
             h, w = cuadro.shape[:2]
+            ui["tam"] = (w, h)
             t = time.time()
+            if ui["cambio"]:
+                ui["cambio"] = False
+                linea.guardar(a.config)
+                for v in seg.vehiculos:  # reiniciar el lado de referencia para no contar por el cambio de línea
+                    v.lado_ini = linea.lado(v.centro, w, h)
+                log.info("Línea actualizada: %s -> %s, ENTRA hacia lado %+d (guardada en %s)",
+                         tuple(round(c, 3) for c in linea.p1), tuple(round(c, 3) for c in linea.p2),
+                         linea.sentido, a.config)
             dets = det.detectar(cuadro)
             for v in seg.actualizar(dets, t):
                 terminar(v)
@@ -256,7 +292,8 @@ def main():
                 lado = linea.lado(v.centro, w, h)
                 if v.lado_ini is None:
                     v.lado_ini = linea.lado(v.puntos[0], w, h)
-                if v.contado is None and lado != v.lado_ini and v.visto >= a.min_cuadros:
+                if v.contado is None and lado != v.lado_ini and v.visto >= a.min_cuadros \
+                        and linea.dentro_del_tramo(v.centro, w, h):
                     d = linea.direccion(v.lado_ini, lado)
                     v.contado = reg.contar(v, d)
                     sesion[d] += 1
@@ -278,7 +315,8 @@ def main():
             if not a.headless or a.grabar:
                 vis = cuadro
                 linea.dibujar(vis)
-                _flechas(vis, linea)
+                if ui["arrastre"]:
+                    cv2.line(vis, ui["arrastre"][0], ui["arrastre"][1], (255, 255, 255), 2, cv2.LINE_AA)
                 for v in seg.vehiculos:
                     x1, y1, x2, y2 = map(int, v.caja)
                     color = (0, 255, 0) if v.contado else (255, 200, 0)
@@ -298,13 +336,21 @@ def main():
                                                    cam.fps_fuente if cam.es_archivo else 15, (w, h))
                     grabador.write(vis)
                 if not a.headless:
-                    bx2 = w - 10
-                    boton["caja"] = (bx2 - 150, 10, bx2, 60)
-                    cv2.rectangle(vis, boton["caja"][:2], boton["caja"][2:], (0, 0, 200), -1)
-                    cv2.putText(vis, "CERRAR", (bx2 - 135, 45), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
+                    x = w - 10
+                    for nombre, color in (("CERRAR", (0, 0, 200)), ("INVERTIR", (150, 90, 0))):
+                        ancho = 30 + 20 * len(nombre)
+                        ui["botones"][nombre] = (x - ancho, 10, x, 60)
+                        cv2.rectangle(vis, (x - ancho, 10), (x, 60), color, -1)
+                        cv2.putText(vis, nombre, (x - ancho + 15, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2)
+                        x -= ancho + 10
+                    cv2.putText(vis, "Arrastra con el mouse para dibujar la linea de conteo", (10, h - 12),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                     cv2.imshow(VENTANA, vis)
                     k = cv2.waitKey(1) & 0xFF
-                    if boton["cerrar"] or k in (ord("q"), 27) or cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
+                    if k == ord("i"):
+                        linea.invertir()
+                        ui["cambio"] = True
+                    if ui["cerrar"] or k in (ord("q"), 27) or cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
                         break
     except KeyboardInterrupt:
         pass
@@ -322,23 +368,6 @@ def main():
             cv2.destroyAllWindows()
         log.info("Terminado. Esta sesión: %d entran, %d salen. Hoy: %d entran, %d salen.",
                  sesion["ENTRA"], sesion["SALE"], entran, salen)
-
-
-def _flechas(img, linea):
-    """Rotula a qué lado de la línea está ENTRA."""
-    h, w = img.shape[:2]
-    if linea.o == "v":
-        x = int(linea.pos * w)
-        d = 1 if linea.sentido == "derecha" else -1
-        y = h - 30
-        cv2.arrowedLine(img, (x - 60 * d, y), (x + 60 * d, y), (0, 255, 0), 3, tipLength=0.3)
-        cv2.putText(img, "ENTRA", (x - 30, y - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-    else:
-        y = int(linea.pos * h)
-        d = 1 if linea.sentido == "abajo" else -1
-        x = w - 60
-        cv2.arrowedLine(img, (x, y - 50 * d), (x, y + 50 * d), (0, 255, 0), 3, tipLength=0.3)
-        cv2.putText(img, "ENTRA", (x - 90, y - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
 
 
 if __name__ == "__main__":
