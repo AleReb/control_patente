@@ -1,0 +1,31 @@
+# Créditos de las imágenes de prueba
+
+Fotos obtenidas de Wikimedia Commons, redimensionadas a 1280 px de ancho. **No están cubiertas por la licencia del proyecto**: cada una conserva su licencia original indicada abajo.
+
+| Archivo | Autor | Licencia | Fuente |
+|---|---|---|---|
+| `Chile_2014_new_license_plate.jpg` | Sapp0512 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Chile_2014_new_license_plate.jpg) |
+| `License_plate_of_Chile_01.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_01.jpg) |
+| `License_plate_of_Chile_02.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_02.jpg) |
+| `License_plate_of_Chile_03.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_03.jpg) |
+| `License_plate_of_Chile_04.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_04.jpg) |
+| `License_plate_of_Chile_05.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_05.jpg) |
+| `License_plate_of_Chile_06.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_06.jpg) |
+| `License_plate_of_Chile_07.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_07.jpg) |
+| `License_plate_of_Chile_08.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_08.jpg) |
+| `License_plate_of_Chile_09.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_09.jpg) |
+| `License_plate_of_Chile_10.jpg` | Dickelbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:License_plate_of_Chile_10.jpg) |
+| `Matr_cula_automovil_stica_Chile_1985_CC_CC_55_particular.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_1985_CC%E2%80%A2CC*55_particular.jpg) |
+| `Matr_cula_automovil_stica_Chile_1985_DT_RC_78_particular.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_1985_DT%E2%80%A2RC*78_particular.jpg) |
+| `Matr_cula_automovil_stica_Chile_1985_XW_78_18_particular.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_1985_XW*78%E2%80%A218_particular.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_BJH_61_motocicleta_con_FE-Schrift.jpg` | Plasmarelais | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_BJH%E2%80%A261_motocicleta_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_DI_82_41_particular_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_DI*82%E2%80%A241_particular_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_FF_XP_87_taxi_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_FF%E2%80%A2XP*87_taxi_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_GK_SB_78_particular_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_GK%E2%80%A2SB*78_particular_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_GV_KX_58_radiotaxi-turismo_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_GV%E2%80%A2KX*58_radiotaxi-turismo_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_JC_RX_19_particular_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_JC%E2%80%A2RX*19_particular_con_FE-Schrift.jpg) |
+| `Matr_cula_automovil_stica_Chile_2014_UH_29_55_particular_con_FE-Schrift.jpg` | Plasmarelais | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Matr%C3%ADcula_automovil%C3%ADstica_Chile_2014_UH*29%E2%80%A255_particular_con_FE-Schrift.jpg) |
+| `Mercedes-Benz_GLA_200_4Matic.jpg` | Corsario CL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_GLA_200_4Matic.jpg) |
+| `Mercedes-Benz_GLA_200_4Matic_-_Atras.jpg` | Corsario CL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_GLA_200_4Matic_-_Atras.jpg) |
+| `Paris_Motor_Show_2018_Paris_1Y7A1953_.jpg` | Matti Blume | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Paris_Motor_Show_2018,_Paris_(1Y7A1953).jpg) |
+| `Patente_chilena.jpg` | Javier Andres Canales | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Patente_chilena.jpg) |

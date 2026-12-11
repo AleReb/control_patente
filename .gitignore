@@ -1,0 +1,8 @@
+.venv/
+results/
+__pycache__/
+*.db
+*.sqlite
+capturas/
+*.mp4
+*.avi

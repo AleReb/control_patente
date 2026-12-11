@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Si usas este software, por favor cítalo así."
+title: "control_patente: reconocimiento de patentes chilenas en dispositivos embebidos"
+version: 0.1.0
+date-released: 2026-12-11
+license: GPL-3.0-only
+repository-code: "https://github.com/cmasudd/control_patente"
+authors:
+  - alias: cmasudd
+    affiliation: "Centro C+ – Universidad del Desarrollo"
+keywords: [ALPR, ANPR, license plate recognition, Chile, edge AI, NPU]

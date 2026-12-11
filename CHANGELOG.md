@@ -1,0 +1,12 @@
+# Changelog
+
+## [0.1.0] – 2026-12-11
+
+### Añadido
+- Corrector de formatos de patentes chilenas (`control_patente/chile.py`).
+- Script de prueba sobre carpetas de imágenes y benchmarks de detector/OCR.
+- 25 imágenes de prueba de Wikimedia Commons con créditos.
+- Licencias y avisos según la propuesta de licenciamiento C+ (GPL-3.0-only, CC-BY-SA-4.0).
+
+### Resultados
+- 20/20 patentes civiles leídas correctamente en Orange Pi 4 Pro (CPU), ~250 ms/imagen.
