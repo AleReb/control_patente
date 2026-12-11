@@ -11,7 +11,7 @@ Ejemplos:
   python -m control_patente.conteo --fuente 0 --linea h:0.6:abajo    # línea horizontal
 
 En la ventana: arrastra con el mouse para dibujar la línea; botón INVERTIR (o tecla i) cambia
-qué sentido es ENTRA. La línea se guarda en --config y se usa también en modo --headless.
+qué sentido es ENTRA; botón REINICIAR (o tecla r) vuelve el contador a 0 (los datos quedan en la BD). La línea se guarda en --config y se usa también en modo --headless.
   python -m control_patente.conteo --fuente rtsp://... --headless --patentes
 """
 import argparse
@@ -121,6 +121,7 @@ class RegistroConteo:
             id INTEGER PRIMARY KEY, ts TEXT NOT NULL, direccion TEXT NOT NULL, clase TEXT,
             vehiculo_id INTEGER, patente TEXT, captura TEXT)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS ix_conteos_ts ON conteos(ts)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS reinicios (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, motivo TEXT)")
         self.db.commit()
 
     def contar(self, v, direccion):
@@ -133,6 +134,13 @@ class RegistroConteo:
     def poner_patente(self, fila, patente, captura):
         with self.lock:
             self.db.execute("UPDATE conteos SET patente=?, captura=? WHERE id=?", (patente, captura, fila))
+            self.db.commit()
+
+    def marcar_reinicio(self, motivo):
+        """Deja constancia en la BD de desde cuándo cuenta el marcador (no borra conteos)."""
+        with self.lock:
+            self.db.execute("INSERT INTO reinicios (ts, motivo) VALUES (?, ?)",
+                            (dt.datetime.now().isoformat(timespec="seconds"), motivo))
             self.db.commit()
 
     def totales_hoy(self):
@@ -217,13 +225,15 @@ def main():
         lector = LectorPatentes(reg, a.capturas)
         lector.start()
     seg = Seguidor()
-    entran, salen = reg.totales_hoy()
+    hoy_e, hoy_s = reg.totales_hoy()
+    marcador = {"ENTRA": 0, "SALE": 0, "desde": dt.datetime.now()}  # lo que se muestra; parte en 0
     sesion = {"ENTRA": 0, "SALE": 0}
-    log.info("Iniciado. Fuente=%s línea=%s->%s sentido=%+d db=%s (hoy: %d entran, %d salen)", a.fuente,
-             linea.p1, linea.p2, linea.sentido, a.db, entran, salen)
+    reg.marcar_reinicio("inicio")
+    log.info("Iniciado. Fuente=%s línea=%s->%s sentido=%+d db=%s (antes hoy: %d entran, %d salen)", a.fuente,
+             linea.p1, linea.p2, linea.sentido, a.db, hoy_e, hoy_s)
 
     VENTANA = "Conteo de vehiculos"
-    ui = {"botones": {}, "cerrar": False, "arrastre": None, "cambio": False, "tam": (1, 1)}
+    ui = {"botones": {}, "cerrar": False, "arrastre": None, "cambio": False, "tam": (1, 1), "reiniciar": False}
     if not a.headless:
         cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL)
         cv2.resizeWindow(VENTANA, 1280, 720)
@@ -241,6 +251,8 @@ def main():
                 b = en_boton(x, y)
                 if b == "CERRAR":
                     ui["cerrar"] = True
+                elif b == "REINICIAR":
+                    ui["reiniciar"] = True
                 elif b == "INVERTIR":
                     linea.invertir()
                     ui["cambio"] = True
@@ -274,6 +286,13 @@ def main():
             h, w = cuadro.shape[:2]
             ui["tam"] = (w, h)
             t = time.time()
+            if ui["reiniciar"]:
+                ui["reiniciar"] = False
+                marcador.update(ENTRA=0, SALE=0, desde=dt.datetime.now())
+                for v in seg.vehiculos:  # los que ya están en pantalla no se cuentan de nuevo
+                    v.lado_ini = linea.lado(v.centro, w, h)
+                reg.marcar_reinicio("boton")
+                log.info("Contador reiniciado")
             if ui["cambio"]:
                 ui["cambio"] = False
                 linea.guardar(a.config)
@@ -297,11 +316,9 @@ def main():
                     d = linea.direccion(v.lado_ini, lado)
                     v.contado = reg.contar(v, d)
                     sesion[d] += 1
-                    if d == "ENTRA":
-                        entran += 1
-                    else:
-                        salen += 1
-                    log.info("%-5s %-6s #%d  (hoy: %d entran, %d salen)", d, v.clase, v.id, entran, salen)
+                    marcador[d] += 1
+                    log.info("%-5s %-6s #%d  (marcador: %d entran, %d salen)", d, v.clase, v.id,
+                             marcador["ENTRA"], marcador["SALE"])
                 if lector:  # guardar el recorte más grande que no toque los bordes
                     x1, y1, x2, y2 = map(int, v.caja)
                     area = (x2 - x1) * (y2 - y1)
@@ -325,11 +342,14 @@ def main():
                     pts = np.array(v.puntos, np.int32)
                     if len(pts) > 1:
                         cv2.polylines(vis, [pts], False, color, 2)
-                cv2.rectangle(vis, (0, 0), (430, 110), (0, 0, 0), -1)
-                cv2.putText(vis, f"ENTRAN: {entran}", (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2)
-                cv2.putText(vis, f"SALEN:  {salen}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 140, 255), 2)
-                cv2.putText(vis, f"balance {entran - salen:+d}   {fps:.1f} FPS", (10, 100),
+                me, ms = marcador["ENTRA"], marcador["SALE"]
+                cv2.rectangle(vis, (0, 0), (430, 130), (0, 0, 0), -1)
+                cv2.putText(vis, f"ENTRAN: {me}", (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2)
+                cv2.putText(vis, f"SALEN:  {ms}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 140, 255), 2)
+                cv2.putText(vis, f"balance {me - ms:+d}   {fps:.1f} FPS", (10, 98),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+                cv2.putText(vis, f"desde {marcador['desde']:%H:%M:%S}", (10, 120),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
                 if a.grabar:
                     if grabador is None:
                         grabador = cv2.VideoWriter(a.grabar, cv2.VideoWriter_fourcc(*"mp4v"),
@@ -337,7 +357,7 @@ def main():
                     grabador.write(vis)
                 if not a.headless:
                     x = w - 10
-                    for nombre, color in (("CERRAR", (0, 0, 200)), ("INVERTIR", (150, 90, 0))):
+                    for nombre, color in (("CERRAR", (0, 0, 200)), ("INVERTIR", (150, 90, 0)), ("REINICIAR", (0, 120, 0))):
                         ancho = 30 + 20 * len(nombre)
                         ui["botones"][nombre] = (x - ancho, 10, x, 60)
                         cv2.rectangle(vis, (x - ancho, 10), (x, 60), color, -1)
@@ -347,6 +367,8 @@ def main():
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                     cv2.imshow(VENTANA, vis)
                     k = cv2.waitKey(1) & 0xFF
+                    if k == ord("r"):
+                        ui["reiniciar"] = True
                     if k == ord("i"):
                         linea.invertir()
                         ui["cambio"] = True
@@ -366,8 +388,7 @@ def main():
             grabador.release()
         if not a.headless:
             cv2.destroyAllWindows()
-        log.info("Terminado. Esta sesión: %d entran, %d salen. Hoy: %d entran, %d salen.",
-                 sesion["ENTRA"], sesion["SALE"], entran, salen)
+        log.info("Terminado. Esta sesión: %d entran, %d salen.", sesion["ENTRA"], sesion["SALE"])
 
 
 if __name__ == "__main__":
