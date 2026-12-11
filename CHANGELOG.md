@@ -1,5 +1,12 @@
 # Changelog
 
+## [Sin publicar]
+
+### Añadido
+- `control_patente/video.py`: webcam/RTSP/archivo → movimiento → detector+OCR → seguimiento → votación → cruce de línea (ENTRA/SALE) o modo alternado → SQLite + recortes.
+- `scripts/video_sintetico.py`: video de prueba (auto que entra y sale).
+- Probado con webcam Genius FaceCam 1000X (720p MJPG, 30 FPS).
+
 ## [0.1.0] – 2026-12-11
 
 ### Añadido
