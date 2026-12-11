@@ -255,6 +255,7 @@ def main():
     ap.add_argument("--enfriamiento", type=int, default=30, help="segundos para ignorar eventos repetidos")
     ap.add_argument("--detector", default="yolo-v9-t-384-license-plate-end2end")
     ap.add_argument("--ocr", default="cct-xs-v1-global-model")
+    ap.add_argument("--diagnostico", action="store_true", help="registra cada lectura cruda del OCR")
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -273,6 +274,18 @@ def main():
     seguidor = None
     ultimo_n, t_fps, n_fps, fps = -1, time.time(), 0, 0.0
     log.info("Iniciado. Fuente=%s modo=%s db=%s", a.fuente, a.modo, a.db)
+
+    VENTANA = "control_patente"
+    boton = {"caja": (0, 0, 0, 0), "cerrar": False}
+    if not a.headless:
+        cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL)
+
+        def click(evento, x, y, *_):
+            x1, y1, x2, y2 = boton["caja"]
+            if evento == cv2.EVENT_LBUTTONDOWN and x1 <= x <= x2 and y1 <= y <= y2:
+                boton["cerrar"] = True
+
+        cv2.setMouseCallback(VENTANA, click)
 
     def cerrar_pista(p, w, h):
         pat, _ = p.patente()
@@ -311,6 +324,9 @@ def main():
                         conf = float(np.mean(c)) if isinstance(c, (list, tuple, np.ndarray)) else float(c)
                         if conf >= a.conf_min:
                             pat, fmt, _ = corregir(r.ocr.text)
+                        if a.diagnostico:
+                            log.info("lectura: %-10s conf=%.2f det=%.2f ancho=%dpx -> %s", r.ocr.text, conf,
+                                     r.detection.confidence, b.x2 - b.x1, formatear(pat) or "descartada")
                     rec = cuadro[max(0, b.y1):b.y2, max(0, b.x1):b.x2].copy() if pat else None
                     detecciones.append((caja, pat, fmt, conf, rec))
 
@@ -353,8 +369,14 @@ def main():
                             (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
                 for i, pd in enumerate(dentro[-8:]):
                     cv2.putText(vis, formatear(pd), (10, 60 + 26 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-                cv2.imshow("control_patente (q para salir)", vis)
-                if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                bx2, by1 = w - 10, 10
+                boton["caja"] = (bx2 - 150, by1, bx2, by1 + 50)
+                cv2.rectangle(vis, boton["caja"][:2], boton["caja"][2:], (0, 0, 200), -1)
+                cv2.putText(vis, "CERRAR", (bx2 - 135, by1 + 35), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
+                cv2.imshow(VENTANA, vis)
+                tecla = cv2.waitKey(1) & 0xFF
+                if boton["cerrar"] or tecla in (ord("q"), 27) or \
+                        cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
                     break
     except KeyboardInterrupt:
         pass
