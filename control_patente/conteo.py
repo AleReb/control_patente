@@ -191,6 +191,13 @@ class LectorPatentes(threading.Thread):
                 log.info("   patente fila %d: %s (%.0f%%)", fila, formatear(mejor[0]), mejor[1] * 100)
 
 
+def monitores():
+    """Salidas HDMI/DP conectadas; si cambian hay que volver a ajustar la pantalla completa."""
+    drm = pathlib.Path("/sys/class/drm")
+    estados = [*drm.glob("card*-HDMI-*/status"), *drm.glob("card*-DP-*/status")]
+    return tuple(sorted(e.parent.name for e in estados if e.read_text().strip() == "connected"))
+
+
 # --------------------------------------------------------------------------- principal
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -198,6 +205,7 @@ def main():
     ap.add_argument("--ancho", type=int, default=1280)
     ap.add_argument("--alto", type=int, default=720)
     ap.add_argument("--headless", action="store_true", help="sin ventana (producción)")
+    ap.add_argument("--ventana", action="store_true", help="ventana normal en vez de pantalla completa")
     ap.add_argument("--linea", default=None,
                     help="línea inicial: v:0.5:derecha, h:0.6:abajo o x1,y1,x2,y2[:+|-] (fracciones). "
                          "Si se indica, reemplaza la guardada en --config")
@@ -233,7 +241,8 @@ def main():
              linea.p1, linea.p2, linea.sentido, a.db, hoy_e, hoy_s)
 
     VENTANA = "Conteo de vehiculos"
-    ui = {"botones": {}, "cerrar": False, "arrastre": None, "cambio": False, "tam": (1, 1), "reiniciar": False}
+    ui = {"botones": {}, "cerrar": False, "arrastre": None, "cambio": False, "tam": (1, 1), "reiniciar": False,
+          "monitores": None, "t_pantalla": 0.0}
     if not a.headless:
         cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL)
         cv2.resizeWindow(VENTANA, 1280, 720)
@@ -366,13 +375,27 @@ def main():
                     cv2.putText(vis, "Arrastra con el mouse para dibujar la linea de conteo", (10, h - 12),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                     cv2.imshow(VENTANA, vis)
+                    if not a.ventana and time.time() - ui["t_pantalla"] >= 2:
+                        # pantalla completa siempre; se vuelve a aplicar si se conecta o desconecta un monitor
+                        ui["t_pantalla"] = time.time()
+                        mon = monitores()
+                        if mon != ui["monitores"]:
+                            ui["monitores"] = mon
+                            cv2.setWindowProperty(VENTANA, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_NORMAL)
+                            cv2.waitKey(1)
+                            cv2.setWindowProperty(VENTANA, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+                            log.info("Pantalla completa (monitores: %s)", ", ".join(mon) or "solo LCD 3,5\"")
                     k = cv2.waitKey(1) & 0xFF
                     if k == ord("r"):
                         ui["reiniciar"] = True
                     if k == ord("i"):
                         linea.invertir()
                         ui["cambio"] = True
-                    if ui["cerrar"] or k in (ord("q"), 27) or cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
+                    try:
+                        cerrada = cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1
+                    except cv2.error:  # la ventana ya fue destruida (cerrada con la X)
+                        cerrada = True
+                    if ui["cerrar"] or k in (ord("q"), 27) or cerrada:
                         break
     except KeyboardInterrupt:
         pass

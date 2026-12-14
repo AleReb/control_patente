@@ -46,13 +46,15 @@ data/cl_plates/               fotos de prueba (Wikimedia Commons) + CREDITS.md
 ## Conteo de vehículos que entran y salen
 
 ```bash
-.venv/bin/python -m control_patente.conteo --fuente 0            # webcam con ventana
+.venv/bin/python -m control_patente.conteo --fuente 0            # webcam, pantalla completa
+.venv/bin/python -m control_patente.conteo --fuente 0 --ventana  # webcam, ventana normal
 .venv/bin/python -m control_patente.conteo --fuente rtsp://... --headless --patentes
 ```
 
 - Detecta autos, motos, buses y camiones con YOLOv5 en la NPU (~43 ms/cuadro) y los sigue entre cuadros.
 - Cuenta cada vehículo una vez al cruzar la línea; la flecha verde indica el sentido que cuenta como ENTRA.
 - **En la ventana:** arrastra con el mouse para dibujar la línea (cualquier ángulo); el botón **INVERTIR** (o tecla `i`) cambia el sentido de entrada; **REINICIAR** (o tecla `r`) vuelve el marcador a 0 sin borrar datos (queda registrado en la tabla `reinicios`). El marcador parte en 0 en cada inicio. Se guarda en `config_linea.json` y se reutiliza en modo `--headless`.
+- **Abrir solo al encender:** `scripts/instalar_autoinicio.sh` agrega el conteo al inicio de sesión (pantalla completa, se reabre si se cae; con **CERRAR** queda cerrado hasta el próximo reinicio). Para quitarlo: `scripts/instalar_autoinicio.sh --quitar`.
 - Con `--patentes`, intenta leer la patente de cada vehículo en segundo plano sin frenar el conteo.
 - Resultados en la tabla `conteos` de la base SQLite (`--db`).
 
