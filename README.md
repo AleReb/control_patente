@@ -122,6 +122,19 @@ Para exportar otro rango de fechas o ver los totales por día:
 .venv/bin/python -m control_patente.exportar --db pruebas/conteo.db --desde 2026-12-01 --hasta 2026-12-31 --salida diciembre.csv
 ```
 
+### Chequeo remoto liviano (SSH/PuTTY, sin pantalla)
+
+Cada 5 s (`--estado-cada`) el conteo deja en `/dev/shm/control_patente/` (en RAM, no gasta la SD) un `estado.json` (~200 bytes) y una `miniatura.jpg` del cuadro anotado (160 px, ~3 KB). Desde una sesión SSH:
+
+```bash
+.venv/bin/python -m control_patente.estado                     # 16:27:00 E12 S9 +3 7.8fps | ENTRA auto 14:02:58 BBBB10
+.venv/bin/python -m control_patente.estado --imagen            # + miniatura a color (~23 KB a 60 columnas)
+.venv/bin/python -m control_patente.estado --imagen --modo ascii -w 60   # ~1 KB: para enlaces lentos
+.venv/bin/python -m control_patente.estado --imagen --seguir 10          # se refresca solo si hay datos nuevos
+```
+
+Si el resumen tiene más de 3 intervalos de antigüedad, avisa `SIN DATOS`: el contador está detenido. La línea de texto y el `--json` están pensados para enviarse por LoRa o una red de poca capacidad. **Ojo:** incluyen la última patente leída, que es un dato personal: no los mandes por un enlace sin cifrar. Para ver cualquier imagen en la terminal: `python -m control_patente.terminal foto.jpg --modo 256`. En PuTTY: *Translation → UTF-8* y *Colours → 24-bit*.
+
 ## Próximos pasos
 
 1. Script de video: detección de movimiento → seguimiento → votación entre cuadros → línea virtual (entra/sale) → SQLite.

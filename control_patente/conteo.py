@@ -16,6 +16,9 @@ qué sentido es ENTRA; botón REINICIAR (o tecla r) vuelve el contador a 0 (los 
 
 Los resultados quedan en --db (SQLite: tablas conteos y reinicios), un CSV por día en --csv y los
 recortes con patente en --capturas. Para exportar otro rango: python -m control_patente.exportar.
+
+Chequeo remoto liviano (SSH/PuTTY, sin pantalla): cada --estado-cada segundos deja un resumen y una
+miniatura en --estado; se ven con: python -m control_patente.estado --imagen
 """
 import argparse
 import collections
@@ -31,6 +34,7 @@ import cv2
 import numpy as np
 
 from .chile import corregir, formatear
+from .estado import CARPETA as CARPETA_ESTADO, EscritorEstado
 from .exportar import csv_del_dia
 from .vehiculos import CLASES_VEHICULO, DetectorVehiculos
 from .linea import LineaConteo
@@ -128,6 +132,7 @@ class RegistroConteo:
         self.db.execute("CREATE INDEX IF NOT EXISTS ix_conteos_ts ON conteos(ts)")
         self.db.execute("CREATE TABLE IF NOT EXISTS reinicios (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, motivo TEXT)")
         self.db.commit()
+        self.ultima_patente = (None, None)  # (fila, patente) para el resumen remoto
 
     def contar(self, v, direccion):
         with self.lock:
@@ -147,6 +152,7 @@ class RegistroConteo:
     def poner_patente(self, fila, patente, captura):
         with self.lock:
             self.db.execute("UPDATE conteos SET patente=?, captura=? WHERE id=?", (patente, captura, fila))
+            self.ultima_patente = (fila, patente)
             self.db.commit()
             ts = self.db.execute("SELECT ts FROM conteos WHERE id=?", (fila,)).fetchone()
             self._csv(ts[0][:10] if ts else None)
@@ -232,6 +238,9 @@ def main():
     ap.add_argument("--csv", default="", help="carpeta donde mantener un CSV por día (conteo_AAAA-MM-DD.csv)")
     ap.add_argument("--capturas", default="", help="carpeta para guardar recortes con patente leída")
     ap.add_argument("--grabar", default="", help="guardar el video anotado en este archivo .mp4")
+    ap.add_argument("--estado", default=CARPETA_ESTADO,
+                    help="carpeta del resumen para chequeo remoto ('' = no escribir)")
+    ap.add_argument("--estado-cada", type=float, default=5.0, help="segundos entre resúmenes")
     ap.add_argument("--modelo", default="/opt/yolov5/model/yolov5.nb")
     a = ap.parse_args()
 
@@ -253,6 +262,8 @@ def main():
     marcador = {"ENTRA": 0, "SALE": 0, "desde": dt.datetime.now()}  # lo que se muestra; parte en 0
     sesion = {"ENTRA": 0, "SALE": 0}
     reg.marcar_reinicio("inicio")
+    estado = EscritorEstado(a.estado, a.estado_cada) if a.estado else None
+    ultimo = None  # último vehículo contado, para el resumen remoto
     log.info("Iniciado. Fuente=%s línea=%s->%s sentido=%+d db=%s (antes hoy: %d entran, %d salen)", a.fuente,
              linea.p1, linea.p2, linea.sentido, a.db, hoy_e, hoy_s)
 
@@ -342,6 +353,7 @@ def main():
                     v.contado = reg.contar(v, d)
                     sesion[d] += 1
                     marcador[d] += 1
+                    ultimo = {"fila": v.contado, "dir": d, "clase": v.clase, "hora": f"{dt.datetime.now():%H:%M:%S}"}
                     log.info("%-5s %-6s #%d  (marcador: %d entran, %d salen)", d, v.clase, v.id,
                              marcador["ENTRA"], marcador["SALE"])
                 if lector:  # guardar el recorte más grande que no toque los bordes
@@ -354,7 +366,8 @@ def main():
             if time.time() - t_fps >= 2:
                 fps, n_fps, t_fps = n_fps / (time.time() - t_fps), 0, time.time()
 
-            if not a.headless or a.grabar:
+            toca_estado = estado is not None and estado.toca()
+            if not a.headless or a.grabar or toca_estado:
                 vis = cuadro
                 linea.dibujar(vis)
                 if ui["arrastre"]:
@@ -375,6 +388,15 @@ def main():
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
                 cv2.putText(vis, f"desde {marcador['desde']:%H:%M:%S}", (10, 120),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
+                if toca_estado:
+                    if ultimo and reg.ultima_patente[0] == ultimo["fila"]:
+                        ultimo["patente"] = reg.ultima_patente[1]
+                    try:
+                        estado.escribir({"entra": me, "sale": ms, "fps": round(fps, 1),
+                                         "desde": f"{marcador['desde']:%H:%M:%S}", "ultimo": ultimo}, vis)
+                    except OSError as e:
+                        log.warning("No se pudo escribir el estado remoto: %s", e)
+                        estado.t_ult = time.time()
                 if a.grabar:
                     if grabador is None:
                         grabador = cv2.VideoWriter(a.grabar, cv2.VideoWriter_fourcc(*"mp4v"),
