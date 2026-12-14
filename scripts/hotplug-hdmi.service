@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[Unit]
+Description=Reinicia la sesión gráfica al conectar o desconectar el monitor HDMI
+After=lightdm.service
+
+[Service]
+ExecStart=/usr/local/lib/control_patente/hotplug_hdmi.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

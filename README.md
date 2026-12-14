@@ -71,6 +71,28 @@ scripts/instalar_autoinicio.sh --quitar   # para desactivarlo
 - Si el programa se cae, se vuelve a abrir a los 5 s. Si se cierra con **CERRAR**, `q` o `Esc`, queda cerrado hasta el próximo reinicio (o hasta abrirlo con el ícono del escritorio).
 - La pantalla completa se mantiene aunque se conecte o desconecte un monitor HDMI.
 
+### Monitor HDMI enchufable y pantalla Waveshare 3,5"
+
+La Orange Pi usa la pantalla SPI Waveshare 3,5" y, opcionalmente, un monitor HDMI. El modo de X se elige **solo al arrancar** (`/usr/local/lib/waveshare-lcd/start-xorg.sh`):
+
+| Al iniciar la sesión | Escritorio |
+|---|---|
+| Sin monitor HDMI/DP | Escritorio virtual de 960×640 (driver `dummy`) copiado al LCD de 3,5" |
+| Con monitor HDMI/DP | Escritorio en el monitor, y también copiado al LCD |
+
+Para que enchufar o desenchufar el HDMI funcione con el equipo encendido, se instala un vigilante (una vez, con sudo):
+
+```bash
+sudo scripts/instalar_hotplug_hdmi.sh     # servicio systemd hotplug-hdmi
+journalctl -t hotplug-hdmi -f             # ver qué hace
+```
+
+- `scripts/hotplug_hdmi.sh` revisa cada 2 s si hay monitor conectado y en qué modo corre X. Si no coinciden (dos lecturas seguidas), reinicia LightDM. El autologin y el autoinicio vuelven a abrir el conteo en pantalla completa en la pantalla que corresponda.
+- El cambio toma entre 10 y 20 s y en ese tiempo no se cuenta. Lo ya contado queda en la base de datos.
+- Desinstalar: `sudo systemctl disable --now hotplug-hdmi && sudo rm /etc/systemd/system/hotplug-hdmi.service`.
+
+**Puntero en el LCD.** La copia original al LCD (`mirror-desktop.py`) no muestra el puntero del mouse. `scripts/instalar_autoinicio.sh` instala también `~/.config/autostart/waveshare-mirror.desktop`, que reemplaza al del sistema por `scripts/mirror_lcd.py`. Esa versión dibuja el puntero (con XFixes), convierte a RGB565 con Pillow (~3 ms por cuadro en vez de ~45 ms) y no reenvía por SPI los cuadros que no cambiaron. Para volver a la original, borra ese archivo `.desktop`.
+
 ### Dónde quedan los resultados
 
 Con `scripts/iniciar_conteo.sh` (y por lo tanto con el autoinicio) todo se guarda en `pruebas/`, que **no se sube al repositorio** (contiene patentes, que son datos personales):

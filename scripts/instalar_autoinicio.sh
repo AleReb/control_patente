@@ -6,8 +6,9 @@
 set -e
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 destino="$HOME/.config/autostart/conteo_vehiculos.desktop"
+espejo="$HOME/.config/autostart/waveshare-mirror.desktop"  # mismo nombre: reemplaza al de /etc/xdg/autostart
 if [ "$1" = "--quitar" ]; then
-    rm -f "$destino" && echo "Autoinicio quitado ($destino)"
+    rm -f "$destino" "$espejo" && echo "Autoinicio quitado ($destino, $espejo)"
     exit 0
 fi
 mkdir -p "$(dirname "$destino")"
@@ -20,4 +21,13 @@ Exec=$raiz/scripts/autoinicio_conteo.sh
 Terminal=false
 X-GNOME-Autostart-enabled=true
 DESK
+# espejo del LCD 3,5" que también dibuja el puntero (el original del sistema no lo muestra)
+cat > "$espejo" <<DESK
+[Desktop Entry]
+Type=Application
+Name=Waveshare LCD (con puntero)
+Exec=sh -c 'test -e /run/waveshare-lcd/desktop-direct || exec /usr/bin/python3 $raiz/scripts/mirror_lcd.py'
+Terminal=false
+DESK
+echo "Espejo del LCD con puntero: $espejo"
 echo "Autoinicio instalado: $destino -> $raiz/scripts/autoinicio_conteo.sh"
