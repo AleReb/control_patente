@@ -13,6 +13,7 @@
 - Resultados en CSV: `--csv CARPETA` mantiene un `conteo_AAAA-MM-DD.csv` por día (lo usa `iniciar_conteo.sh` en `pruebas/csv/`), y `python -m control_patente.exportar` exporta cualquier rango o muestra totales por día.
 - Monitor HDMI enchufable: servicio `hotplug-hdmi` (`scripts/hotplug_hdmi.sh`, `scripts/instalar_hotplug_hdmi.sh`) que reinicia la sesión gráfica al conectar o desconectar el monitor, para pasar entre el HDMI y el escritorio virtual del LCD Waveshare 3,5".
 - `scripts/mirror_lcd.py`: copia del escritorio al LCD 3,5" que muestra el puntero del mouse, convierte a RGB565 ~15 veces más rápido y no reescribe cuadros iguales (CPU del espejo de ~53 % a ~34 % de un núcleo con HDMI de 1440×900). Lo instala `scripts/instalar_autoinicio.sh`.
+- Reparto de la CPU: el conteo corre en los núcleos A76 (6 y 7) y el espejo del LCD en los A55 (0-3), con baja prioridad y a 3 cuadros/s (~23 % de un núcleo lento).
 
 ### Corregido
 - Cerrar la ventana con la X ya no termina con un error de OpenCV (`NULL guiReceiver`).

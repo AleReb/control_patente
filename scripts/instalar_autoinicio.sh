@@ -21,12 +21,13 @@ Exec=$raiz/scripts/autoinicio_conteo.sh
 Terminal=false
 X-GNOME-Autostart-enabled=true
 DESK
-# espejo del LCD 3,5" que también dibuja el puntero (el original del sistema no lo muestra)
+# espejo del LCD 3,5" que también dibuja el puntero (el original del sistema no lo muestra),
+# en núcleos lentos (A55 0-3) y baja prioridad para no restarle CPU al conteo (núcleos 6-7)
 cat > "$espejo" <<DESK
 [Desktop Entry]
 Type=Application
 Name=Waveshare LCD (con puntero)
-Exec=sh -c 'test -e /run/waveshare-lcd/desktop-direct || exec /usr/bin/python3 $raiz/scripts/mirror_lcd.py'
+Exec=sh -c 'test -e /run/waveshare-lcd/desktop-direct || exec taskset -c 0-3 nice -n 10 /usr/bin/python3 $raiz/scripts/mirror_lcd.py'
 Terminal=false
 DESK
 echo "Espejo del LCD con puntero: $espejo"

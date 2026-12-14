@@ -16,7 +16,7 @@ from PIL import Image, ImageChops, ImageGrab
 
 WIDTH = 480
 HEIGHT = 320
-FPS = 5
+FPS = 3  # el LCD SPI no necesita más; cada cuadro cuesta CPU (captura de X)
 
 
 class XFixesCursorImage(ctypes.Structure):

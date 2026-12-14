@@ -93,6 +93,17 @@ journalctl -t hotplug-hdmi -f             # ver qué hace
 
 **Puntero en el LCD.** La copia original al LCD (`mirror-desktop.py`) no muestra el puntero del mouse. `scripts/instalar_autoinicio.sh` instala también `~/.config/autostart/waveshare-mirror.desktop`, que reemplaza al del sistema por `scripts/mirror_lcd.py`. Esa versión dibuja el puntero (con XFixes), convierte a RGB565 con Pillow (~3 ms por cuadro en vez de ~45 ms) y no reenvía por SPI los cuadros que no cambiaron. Para volver a la original, borra ese archivo `.desktop`.
 
+### Reparto de la CPU
+
+El Allwinner A733 tiene 2 núcleos rápidos (A76: 6 y 7) y 6 lentos (A55: 0-5). La NPU hace la detección de vehículos.
+
+| Proceso | Núcleos | Notas |
+|---|---|---|
+| Conteo (`iniciar_conteo.sh`) | 6, 7 | Con los A55 incluidos no rendía más: 22,4 contra 24,0 cuadros/s, y la lectura de patentes ~270 ms por recorte en ambos casos. |
+| Espejo del LCD (`mirror_lcd.py`) | 0-3, `nice 10` | 3 cuadros/s, ~23 % de un núcleo lento. |
+
+Para destinar todos los recursos al reconocimiento, el conteo corre también sin pantalla (`--headless`). En ese caso no hacen falta ni el espejo ni el escritorio.
+
 ### Dónde quedan los resultados
 
 Con `scripts/iniciar_conteo.sh` (y por lo tanto con el autoinicio) todo se guarda en `pruebas/`, que **no se sube al repositorio** (contiene patentes, que son datos personales):
