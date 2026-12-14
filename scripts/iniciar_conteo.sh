@@ -7,4 +7,4 @@ exec 9>pruebas/.camara.lock
 flock -n 9 || { echo "La cámara ya está en uso por otro programa de control_patente"; exit 0; }
 export DISPLAY="${DISPLAY:-:0}"
 exec taskset -c 4-7 .venv/bin/python -u -m control_patente.conteo --fuente 0 --patentes \
-     --db pruebas/conteo.db --capturas pruebas/capturas_conteo "$@" >> pruebas/conteo.log 2>&1
+     --db pruebas/conteo.db --csv pruebas/csv --capturas pruebas/capturas_conteo "$@" >> pruebas/conteo.log 2>&1

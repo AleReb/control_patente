@@ -54,15 +54,46 @@ data/cl_plates/               fotos de prueba (Wikimedia Commons) + CREDITS.md
 - Detecta autos, motos, buses y camiones con YOLOv5 en la NPU (~43 ms/cuadro) y los sigue entre cuadros.
 - Cuenta cada vehículo una vez al cruzar la línea; la flecha verde indica el sentido que cuenta como ENTRA.
 - **En la ventana:** arrastra con el mouse para dibujar la línea (cualquier ángulo); el botón **INVERTIR** (o tecla `i`) cambia el sentido de entrada; **REINICIAR** (o tecla `r`) vuelve el marcador a 0 sin borrar datos (queda registrado en la tabla `reinicios`). El marcador parte en 0 en cada inicio. Se guarda en `config_linea.json` y se reutiliza en modo `--headless`.
-- **Abrir solo al encender:** `scripts/instalar_autoinicio.sh` agrega el conteo al inicio de sesión (pantalla completa, se reabre si se cae; con **CERRAR** queda cerrado hasta el próximo reinicio). Para quitarlo: `scripts/instalar_autoinicio.sh --quitar`.
 - Con `--patentes`, intenta leer la patente de cada vehículo en segundo plano sin frenar el conteo.
-- Resultados en la tabla `conteos` de la base SQLite (`--db`).
+- Resultados en la tabla `conteos` de la base SQLite (`--db`) y, con `--csv CARPETA`, un CSV por día.
+
+### Modo kiosko: abrir solo al encender, en pantalla completa
+
+En la Orange Pi (escritorio XFCE con inicio de sesión automático):
+
+```bash
+scripts/instalar_autoinicio.sh            # instala ~/.config/autostart/conteo_vehiculos.desktop
+sudo reboot                               # al volver, el conteo se abre solo en pantalla completa
+scripts/instalar_autoinicio.sh --quitar   # para desactivarlo
+```
+
+- `scripts/autoinicio_conteo.sh` espera la webcam, evita que la pantalla se apague y lanza `scripts/iniciar_conteo.sh` (webcam 0, con lectura de patentes).
+- Si el programa se cae, se vuelve a abrir a los 5 s. Si se cierra con **CERRAR**, `q` o `Esc`, queda cerrado hasta el próximo reinicio (o hasta abrirlo con el ícono del escritorio).
+- La pantalla completa se mantiene aunque se conecte o desconecte un monitor HDMI.
+
+### Dónde quedan los resultados
+
+Con `scripts/iniciar_conteo.sh` (y por lo tanto con el autoinicio) todo se guarda en `pruebas/`, que **no se sube al repositorio** (contiene patentes, que son datos personales):
+
+| Archivo | Contenido |
+|---|---|
+| `pruebas/conteo.db` | Base SQLite: tabla `conteos` (fecha/hora, ENTRA/SALE, clase, patente, recorte) y tabla `reinicios`. Se acumula entre reinicios; nunca se borra sola. |
+| `pruebas/csv/conteo_AAAA-MM-DD.csv` | Un CSV por día, actualizado con cada vehículo contado (separador `;`, se abre directo en Excel). |
+| `pruebas/capturas_conteo/` | Recortes de los vehículos cuya patente se leyó. |
+| `pruebas/conteo.log` | Registro del programa (inicios, cambios de línea, errores). |
+
+Para exportar otro rango de fechas o ver los totales por día:
+
+```bash
+.venv/bin/python -m control_patente.exportar --db pruebas/conteo.db --resumen
+.venv/bin/python -m control_patente.exportar --db pruebas/conteo.db --desde 2026-12-01 --hasta 2026-12-31 --salida diciembre.csv
+```
 
 ## Próximos pasos
 
 1. Script de video: detección de movimiento → seguimiento → votación entre cuadros → línea virtual (entra/sale) → SQLite.
 2. Conversión del detector a la NPU (formato `.nb`, toolkit Acuity).
-3. Servicio `systemd` headless.
+3. Servicio `systemd` headless (sin pantalla); con pantalla ya existe el modo kiosko.
 
 ## Licencias
 

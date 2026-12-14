@@ -10,6 +10,7 @@
 - Botón REINICIAR (tecla `r`); el marcador parte en 0 en cada inicio y los reinicios quedan en la tabla `reinicios`.
 - El conteo abre siempre en pantalla completa (`--ventana` para ventana normal) y la reajusta al conectar o desconectar un monitor HDMI/DP.
 - Autoinicio al encender: `scripts/instalar_autoinicio.sh` + `scripts/autoinicio_conteo.sh` (reabre el conteo si se cae).
+- Resultados en CSV: `--csv CARPETA` mantiene un `conteo_AAAA-MM-DD.csv` por día (lo usa `iniciar_conteo.sh` en `pruebas/csv/`), y `python -m control_patente.exportar` exporta cualquier rango o muestra totales por día.
 
 ### Corregido
 - Cerrar la ventana con la X ya no termina con un error de OpenCV (`NULL guiReceiver`).

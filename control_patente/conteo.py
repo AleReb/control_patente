@@ -7,12 +7,15 @@ cuenta cada cruce de una línea virtual según su sentido. Opcionalmente intenta
 en segundo plano (CPU) sin frenar el conteo.
 
 Ejemplos:
-  python -m control_patente.conteo --fuente 0                        # webcam con ventana
+  python -m control_patente.conteo --fuente 0                        # webcam, pantalla completa
   python -m control_patente.conteo --fuente 0 --linea h:0.6:abajo    # línea horizontal
 
 En la ventana: arrastra con el mouse para dibujar la línea; botón INVERTIR (o tecla i) cambia
 qué sentido es ENTRA; botón REINICIAR (o tecla r) vuelve el contador a 0 (los datos quedan en la BD). La línea se guarda en --config y se usa también en modo --headless.
   python -m control_patente.conteo --fuente rtsp://... --headless --patentes
+
+Los resultados quedan en --db (SQLite: tablas conteos y reinicios), un CSV por día en --csv y los
+recortes con patente en --capturas. Para exportar otro rango: python -m control_patente.exportar.
 """
 import argparse
 import collections
@@ -28,6 +31,7 @@ import cv2
 import numpy as np
 
 from .chile import corregir, formatear
+from .exportar import csv_del_dia
 from .vehiculos import CLASES_VEHICULO, DetectorVehiculos
 from .linea import LineaConteo
 from .video import Camara
@@ -114,9 +118,10 @@ class Seguidor:
 
 # --------------------------------------------------------------------------- base de datos
 class RegistroConteo:
-    def __init__(self, ruta):
+    def __init__(self, ruta, carpeta_csv=""):
         self.db = sqlite3.connect(ruta, check_same_thread=False)
         self.lock = threading.Lock()
+        self.carpeta_csv = carpeta_csv  # si se da, mantiene al día un CSV por fecha
         self.db.execute("""CREATE TABLE IF NOT EXISTS conteos (
             id INTEGER PRIMARY KEY, ts TEXT NOT NULL, direccion TEXT NOT NULL, clase TEXT,
             vehiculo_id INTEGER, patente TEXT, captura TEXT)""")
@@ -129,12 +134,22 @@ class RegistroConteo:
             cur = self.db.execute("INSERT INTO conteos (ts, direccion, clase, vehiculo_id) VALUES (?,?,?,?)",
                                   (dt.datetime.now().isoformat(timespec="seconds"), direccion, v.clase, v.id))
             self.db.commit()
+            self._csv()
             return cur.lastrowid
+
+    def _csv(self, fecha=None):
+        if self.carpeta_csv:
+            try:
+                csv_del_dia(self.db, self.carpeta_csv, fecha)
+            except OSError as e:  # el conteo sigue aunque falle el CSV (p. ej. disco lleno)
+                log.warning("No se pudo escribir el CSV: %s", e)
 
     def poner_patente(self, fila, patente, captura):
         with self.lock:
             self.db.execute("UPDATE conteos SET patente=?, captura=? WHERE id=?", (patente, captura, fila))
             self.db.commit()
+            ts = self.db.execute("SELECT ts FROM conteos WHERE id=?", (fila,)).fetchone()
+            self._csv(ts[0][:10] if ts else None)
 
     def marcar_reinicio(self, motivo):
         """Deja constancia en la BD de desde cuándo cuenta el marcador (no borra conteos)."""
@@ -214,6 +229,7 @@ def main():
     ap.add_argument("--min-cuadros", type=int, default=3, help="cuadros mínimos de seguimiento para contar")
     ap.add_argument("--patentes", action="store_true", help="intentar leer la patente de cada vehículo contado")
     ap.add_argument("--db", default="conteo.db")
+    ap.add_argument("--csv", default="", help="carpeta donde mantener un CSV por día (conteo_AAAA-MM-DD.csv)")
     ap.add_argument("--capturas", default="", help="carpeta para guardar recortes con patente leída")
     ap.add_argument("--grabar", default="", help="guardar el video anotado en este archivo .mp4")
     ap.add_argument("--modelo", default="/opt/yolov5/model/yolov5.nb")
@@ -227,7 +243,7 @@ def main():
     cam = Camara(fuente, a.ancho, a.alto)
     det = DetectorVehiculos(a.modelo, conf=a.conf)
     linea = LineaConteo.desde_texto(a.linea) if a.linea else LineaConteo.cargar(a.config, "v:0.5:derecha")
-    reg = RegistroConteo(a.db)
+    reg = RegistroConteo(a.db, a.csv)
     lector = None
     if a.patentes:
         lector = LectorPatentes(reg, a.capturas)
