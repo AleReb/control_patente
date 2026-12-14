@@ -138,7 +138,7 @@ Si el resumen tiene más de 3 intervalos de antigüedad, avisa `SIN DATOS`: el c
 ## Próximos pasos
 
 1. Script de video: detección de movimiento → seguimiento → votación entre cuadros → línea virtual (entra/sale) → SQLite.
-2. Conversión del detector a la NPU (formato `.nb`, toolkit Acuity).
+2. Mejorar los detectores y recompilarlos para la NPU (formato `.nb`, toolkit Acuity): primero llevar el detector de patentes a la NPU, después reentrenar con imágenes de la cámara real y evaluar YOLOv8/YOLO11. Detalle en [docs/mejoras_detector.md](docs/mejoras_detector.md).
 3. Servicio `systemd` headless (sin pantalla); con pantalla ya existe el modo kiosko.
 
 ## Licencias

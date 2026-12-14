@@ -15,6 +15,7 @@
 - `scripts/mirror_lcd.py`: copia del escritorio al LCD 3,5" que muestra el puntero del mouse, convierte a RGB565 ~15 veces más rápido y no reescribe cuadros iguales (CPU del espejo de ~53 % a ~34 % de un núcleo con HDMI de 1440×900). Lo instala `scripts/instalar_autoinicio.sh`.
 - Reparto de la CPU: el conteo corre en los núcleos A76 (6 y 7) y el espejo del LCD en los A55 (0-3), con baja prioridad y a 3 cuadros/s (~23 % de un núcleo lento).
 - Chequeo remoto liviano: el conteo escribe un resumen y una miniatura en `/dev/shm/control_patente/` (`--estado`, `--estado-cada`) y `python -m control_patente.estado` los muestra por SSH como texto, color o ASCII (~1 KB); `control_patente/terminal.py` dibuja imágenes en la terminal.
+- `docs/mejoras_detector.md`: plan para mejorar los detectores YOLO y recompilarlos para la NPU.
 
 ### Corregido
 - Cerrar la ventana con la X ya no termina con un error de OpenCV (`NULL guiReceiver`).
