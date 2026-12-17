@@ -13,6 +13,7 @@ for _ in $(seq 30); do                   # esperar la webcam (hasta ~30 s tras e
 done
 sleep 3                                  # dejar que el escritorio termine de cargar
 while true; do
+    while [ ! -c /dev/video0 ]; do sleep 2; done
     scripts/iniciar_conteo.sh "$@"
     estado=$?
     [ "$estado" -eq 0 ] && break

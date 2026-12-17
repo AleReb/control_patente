@@ -45,7 +45,15 @@ class Camara:
         self.cuadro, self.n, self.fin = None, 0, False
         self.lock = threading.Lock()
         if not self.es_archivo:
-            threading.Thread(target=self._loop, daemon=True).start()
+            self.hilo = threading.Thread(target=self._capturar, daemon=True)
+            self.hilo.start()
+
+    def _capturar(self):
+        try:
+            self._loop()
+        finally:
+            # V4L2 no admite release concurrente con read.
+            self.cap.release()
 
     def _loop(self):
         while not self.fin:
@@ -69,7 +77,43 @@ class Camara:
 
     def cerrar(self):
         self.fin = True
-        self.cap.release()
+        if self.es_archivo:
+            self.cap.release()
+        else:
+            self.hilo.join(timeout=1)
+            if self.hilo.is_alive():
+                log.warning("La cámara sigue bloqueada en read al cerrar")
+
+    def cuadros(self, atender, limite=6):
+        """Mantiene activa la interfaz incluso si el dispositivo deja de responder."""
+        anterior = -1
+        inicio = None
+        while True:
+            cuadro, n = self.leer()
+            if self.fin:
+                return
+            if cuadro is not None and n != anterior:
+                anterior = n
+                yield cuadro
+                inicio = None
+                continue
+            if inicio is None:
+                inicio = time.monotonic()
+            if atender():
+                return
+            if time.monotonic() - inicio >= limite:
+                raise SystemExit(f"Sin cuadros durante {limite} s. Se cerrará la fuente de video.")
+            time.sleep(0.01)
+
+
+def tecla_ventana(nombre):
+    try:
+        tecla = cv2.waitKey(1) & 0xFF
+        if cv2.getWindowProperty(nombre, cv2.WND_PROP_VISIBLE) < 1:
+            return 27
+        return tecla
+    except cv2.error:  # Qt destruyó la ventana al pulsar la X
+        return 27
 
 
 # --------------------------------------------------------------------------- movimiento
@@ -272,7 +316,7 @@ def main():
     reg = Registro(a.db, a.capturas or None, a.enfriamiento)
     mov = DetectorMovimiento()
     seguidor = None
-    ultimo_n, t_fps, n_fps, fps = -1, time.time(), 0, 0.0
+    t_fps, n_fps, fps = time.time(), 0, 0.0
     log.info("Iniciado. Fuente=%s modo=%s db=%s", a.fuente, a.modo, a.db)
 
     VENTANA = "control_patente"
@@ -299,15 +343,15 @@ def main():
         else:
             log.info("visto sin cruzar la línea: %s (%d lecturas)", formatear(pat), p.n_lecturas)
 
+
+    def atender():
+        if a.headless:
+            return False
+        tecla = tecla_ventana(VENTANA)
+        return boton["cerrar"] or tecla in (ord("q"), 27)
+
     try:
-        while True:
-            cuadro, n = cam.leer()
-            if cam.fin and cuadro is None:
-                break
-            if cuadro is None or n == ultimo_n:
-                time.sleep(0.005)
-                continue
-            ultimo_n = n
+        for cuadro in cam.cuadros(atender):
             h, w = cuadro.shape[:2]
             if seguidor is None:
                 seguidor = Seguidor(w, h)
@@ -376,9 +420,7 @@ def main():
                 cv2.rectangle(vis, boton["caja"][:2], boton["caja"][2:], (0, 0, 200), -1)
                 cv2.putText(vis, "CERRAR", (bx2 - 135, by1 + 35), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
                 cv2.imshow(VENTANA, vis)
-                tecla = cv2.waitKey(1) & 0xFF
-                if boton["cerrar"] or tecla in (ord("q"), 27) or \
-                        cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1:
+                if atender():
                     break
     except KeyboardInterrupt:
         pass
