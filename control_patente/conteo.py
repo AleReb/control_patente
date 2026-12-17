@@ -39,7 +39,7 @@ from .estado import CARPETA as CARPETA_ESTADO, EscritorEstado
 from .exportar import csv_del_dia
 from .vehiculos import CLASES_VEHICULO, DetectorVehiculos
 from .linea import EstadoCruce, LineaConteo
-from .video import Camara
+from .video import Camara, tecla_ventana
 
 log = logging.getLogger("conteo")
 
@@ -384,16 +384,21 @@ def main():
     tiempos = []
     inicio = time.perf_counter()
     cpu_inicio = time.process_time()
-    ultimo_n, t_fps, n_fps, fps = -1, time.time(), 0, 0.0
+    t_fps, n_fps, fps = time.time(), 0, 0.0
+
+    def atender():
+        if a.headless:
+            return False
+        tecla = tecla_ventana(VENTANA)
+        if tecla == ord("r"):
+            ui["reiniciar"] = True
+        if tecla == ord("i"):
+            linea.invertir()
+            ui["cambio"] = True
+        return ui["cerrar"] or tecla in (ord("q"), 27)
+
     try:
-        while True:
-            cuadro, n = cam.leer()
-            if cam.fin and cuadro is None:
-                break
-            if cuadro is None or n == ultimo_n:
-                time.sleep(0.003)
-                continue
-            ultimo_n = n
+        for n, cuadro in enumerate(cam.cuadros(atender), start=1):
             h, w = cuadro.shape[:2]
             if ui["reiniciar"] or ui["cambio"] or ui["tam"] != (w, h):
                 for v in seg.vehiculos:
@@ -502,17 +507,7 @@ def main():
                             cv2.waitKey(1)
                             cv2.setWindowProperty(VENTANA, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
                             log.info("Pantalla completa (monitores: %s)", ", ".join(mon) or "solo LCD 3,5\"")
-                    k = cv2.waitKey(1) & 0xFF
-                    if k == ord("r"):
-                        ui["reiniciar"] = True
-                    if k == ord("i"):
-                        linea.invertir()
-                        ui["cambio"] = True
-                    try:
-                        cerrada = cv2.getWindowProperty(VENTANA, cv2.WND_PROP_VISIBLE) < 1
-                    except cv2.error:  # la ventana ya fue destruida (cerrada con la X)
-                        cerrada = True
-                    if ui["cerrar"] or k in (ord("q"), 27) or cerrada:
+                    if atender():
                         break
     except KeyboardInterrupt:
         pass

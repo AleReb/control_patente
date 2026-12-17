@@ -96,19 +96,19 @@ La lectura posterior solo procesa filas con foto y sin patente. Una lectura acep
 
 Consulta [las pruebas de flujo y la preparación para la NPU](docs/flujo_a733.md) para reproducir los ensayos en PC o Zero 3W.
 
-### Modo kiosko: abrir solo al encender, en pantalla completa
+### Modo kiosko al encender
 
 En la Orange Pi (escritorio XFCE con inicio de sesión automático):
 
 ```bash
 scripts/instalar_autoinicio.sh            # instala ~/.config/autostart/conteo_vehiculos.desktop
-sudo reboot                               # al volver, el conteo se abre solo en pantalla completa
+sudo reboot                               # al volver, el conteo se abre solo con la webcam
 scripts/instalar_autoinicio.sh --quitar   # para desactivarlo
 ```
 
 - `scripts/autoinicio_conteo.sh` espera la webcam, evita que la pantalla se apague y lanza `scripts/iniciar_conteo.sh` (webcam 0, fotos y OCR diferido). Para leer durante la sesión usa `scripts/iniciar_conteo.sh --patentes`.
 - Si el programa se cae, se vuelve a abrir a los 5 s. Si se cierra con **CERRAR**, `q` o `Esc`, queda cerrado hasta el próximo reinicio (o hasta abrirlo con el ícono del escritorio).
-- La pantalla completa se mantiene aunque se conecte o desconecte un monitor HDMI.
+- En HDMI se abre en una ventana para poder usar el escritorio. En el LCD se mantiene la pantalla completa. Si faltan cuadros durante 6 s, el conteo se cierra con error y el autoinicio espera la webcam para reintentar.
 
 ### Monitor HDMI enchufable y pantalla Waveshare 3,5"
 
@@ -126,7 +126,7 @@ sudo scripts/instalar_hotplug_hdmi.sh     # servicio systemd hotplug-hdmi
 journalctl -t hotplug-hdmi -f             # ver qué hace
 ```
 
-- `scripts/hotplug_hdmi.sh` revisa cada 2 s si hay monitor conectado y en qué modo corre X. Si no coinciden (dos lecturas seguidas), reinicia LightDM. El autologin y el autoinicio vuelven a abrir el conteo en pantalla completa en la pantalla que corresponda.
+- `scripts/hotplug_hdmi.sh` revisa cada 2 s si hay monitor conectado y en qué modo corre X. Si no coinciden (dos lecturas seguidas), reinicia LightDM. El autologin y el autoinicio vuelven a abrir el conteo en la pantalla que corresponda.
 - El cambio toma entre 10 y 20 s y en ese tiempo no se cuenta. Lo ya contado queda en la base de datos.
 - Desinstalar: `sudo systemctl disable --now hotplug-hdmi && sudo rm /etc/systemd/system/hotplug-hdmi.service`.
 

@@ -16,7 +16,8 @@ from PIL import Image, ImageChops, ImageGrab
 
 WIDTH = 480
 HEIGHT = 320
-FPS = 3  # el LCD SPI no necesita más; cada cuadro cuesta CPU (captura de X)
+FPS = 6
+FPS_REPOSO = 3
 
 
 class XFixesCursorImage(ctypes.Structure):
@@ -125,12 +126,16 @@ def cuadro():
 
 with (Path("/dev") / panel.name).open("r+b", buffering=0) as framebuffer:
     anterior = None
+    activo_hasta = 0
     while True:
         started = monotonic()
-        pixels = rgb565(cuadro())
-        if pixels != anterior:  # si nada cambió no se reenvía por SPI
+        imagen = cuadro()
+        if imagen != anterior:  # si nada cambió no se reenvía por SPI
+            pixels = rgb565(imagen)
             framebuffer.seek(0)
             if framebuffer.write(pixels) != len(pixels):
                 raise OSError("La escritura en el framebuffer quedó incompleta.")
-            anterior = pixels
-        sleep(max(0, 1 / FPS - (monotonic() - started)))
+            anterior = imagen
+            activo_hasta = started + 1
+        fps = FPS if started < activo_hasta else FPS_REPOSO
+        sleep(max(0, 1 / fps - (monotonic() - started)))
